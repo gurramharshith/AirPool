@@ -1,0 +1,108 @@
+spring:
+  application:
+    name: airpool-backend
+  
+  # JPA Configuration
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    open-in-view: false
+  
+  # Database Configuration
+  datasource:
+    url: jdbc:postgresql://postgres:5432/airpool
+    username: airpool
+    password: airpool@123
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+  
+  # Redis Configuration
+  data:
+    redis:
+      host: redis
+      port: 6379
+      timeout: 60000ms
+      lettuce:
+        pool:
+          max-active: 20
+          max-idle: 10
+          min-idle: 5
+  
+  # Flyway Configuration - disabled, using JPA ddl-auto instead
+  flyway:
+    enabled: false
+
+# Server Configuration
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+  error:
+    include-message: always
+
+# Logging Configuration
+logging:
+  level:
+    root: INFO
+    com.airpool: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %logger{36} - %msg%n"
+
+# Actuator Configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# Custom Application Configuration
+pricing:
+  base:
+    fare: 3.0
+  distance:
+    rate: 1.5
+  duration:
+    rate: 0.5
+  surge:
+    peak:
+      multiplier: 1.5
+    off-peak:
+      multiplier: 1.0
+  pooling:
+    discount: 2.0
+
+# Task Scheduling Configuration
+task:
+  scheduling:
+    pool:
+      size: 5
+    thread-name-prefix: airpool-scheduler-
+  execution:
+    pool:
+      core-size: 10
+      max-size: 20
+      queue-capacity: 100
+    thread-name-prefix: airpool-executor-
+
+# Springdoc OpenAPI Configuration
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+  api-docs:
+    path: /api-docs

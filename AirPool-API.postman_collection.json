@@ -1,0 +1,269 @@
+{
+  "info": {
+    "name": "AirPool - Ride Pooling API",
+    "description": "Complete API collection for AirPool Smart Airport Ride Pooling Backend.\n\n## Setup\n1. Start the app: run `start.bat` or `docker compose up --build`\n2. Base URL is `http://localhost:8080`\n3. Run requests in order (1 → 6) for a complete flow demo\n\n## Sample Test Flow\n- Add 2 passengers → they get pooled into the same ride\n- Check status of each\n- View ride details\n- Cancel one passenger\n- View updated statistics",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "passengerId1", "value": "1", "type": "string" },
+    { "key": "passengerId2", "value": "2", "type": "string" },
+    { "key": "rideId", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Health & Status",
+      "item": [
+        {
+          "name": "1. Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/health", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","health"] }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is UP', function() {",
+                  "  var json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('UP');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. System Statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/statistics", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","statistics"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Ride Requests",
+      "item": [
+        {
+          "name": "3. Request Ride - Passenger 1 (John Smith)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "var json = pm.response.json();",
+                  "pm.test('Has passengerId', () => pm.expect(json.passengerId).to.be.a('number'));",
+                  "pm.test('Has rideId', () => pm.expect(json.rideId).to.be.a('number'));",
+                  "pm.collectionVariables.set('passengerId1', json.passengerId);",
+                  "pm.collectionVariables.set('rideId', json.rideId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"14155550001\",\n  \"name\": \"John Smith\",\n  \"luggageCount\": 1,\n  \"detourToleranceMinutes\": 15,\n  \"pickupLocation\": {\n    \"latitude\": 37.7749,\n    \"longitude\": -122.4194\n  },\n  \"dropoffLocation\": {\n    \"latitude\": 37.7849,\n    \"longitude\": -122.4294\n  }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/request", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","request"] }
+          },
+          "response": [
+            {
+              "name": "Success - Ride Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"passengerId\": 1,\n  \"rideId\": 1,\n  \"status\": \"CONFIRMED\",\n  \"fare\": 8.25,\n  \"estimatedWaitTime\": 5,\n  \"estimatedTotalTime\": 10,\n  \"passengerCount\": 1,\n  \"message\": \"Successfully assigned to ride\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "4. Request Ride - Passenger 2 (Jane Doe - pooled nearby)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set('passengerId2', json.passengerId);",
+                  "pm.test('Passenger count >= 1', () => pm.expect(json.passengerCount).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"14155550002\",\n  \"name\": \"Jane Doe\",\n  \"luggageCount\": 2,\n  \"detourToleranceMinutes\": 20,\n  \"pickupLocation\": {\n    \"latitude\": 37.7750,\n    \"longitude\": -122.4195\n  },\n  \"dropoffLocation\": {\n    \"latitude\": 37.7851,\n    \"longitude\": -122.4295\n  }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/request", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","request"] }
+          },
+          "response": []
+        },
+        {
+          "name": "5. Request Ride - Passenger 3 (Bob - far away, new ride)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"14155550003\",\n  \"name\": \"Bob Johnson\",\n  \"luggageCount\": 3,\n  \"detourToleranceMinutes\": 5,\n  \"pickupLocation\": {\n    \"latitude\": 40.7128,\n    \"longitude\": -74.0060\n  },\n  \"dropoffLocation\": {\n    \"latitude\": 40.7580,\n    \"longitude\": -73.9855\n  }\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/request", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","request"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Status & Details",
+      "item": [
+        {
+          "name": "6. Get Passenger 1 Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/status/passenger/14155550001", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","status","passenger","14155550001"] }
+          },
+          "response": [
+            {
+              "name": "Passenger Status",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"passengerId\": 1,\n  \"status\": \"CONFIRMED\",\n  \"rideId\": 1,\n  \"rideStatus\": \"WAITING\",\n  \"passengerCount\": 2,\n  \"estimatedDuration\": 15,\n  \"fare\": 8.25\n}"
+            }
+          ]
+        },
+        {
+          "name": "7. Get Ride Details (rideId from variable)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/{{rideId}}", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","{{rideId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "8. Get Ride Details - Ride 1 (hardcoded)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/1", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","1"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cancellations",
+      "item": [
+        {
+          "name": "9. Cancel Passenger (by ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cancel success', () => pm.response.to.have.status(200));",
+                  "var json = pm.response.json();",
+                  "pm.test('Has success message', () => pm.expect(json.message).to.include('cancelled'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Flight delayed, no longer need ride\",\n  \"type\": \"USER_REQUEST\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/cancel/passenger/{{passengerId2}}", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","cancel","passenger","{{passengerId2}}"] }
+          },
+          "response": [
+            {
+              "name": "Cancel Success",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"message\": \"Passenger cancelled successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "10. Cancel Entire Ride",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/rides/{{rideId}}/cancel?reason=Driver+unavailable",
+              "host": ["{{baseUrl}}"],
+              "path": ["api","v1","rides","{{rideId}}","cancel"],
+              "query": [{ "key": "reason", "value": "Driver+unavailable" }]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Error Cases",
+      "item": [
+        {
+          "name": "11. Invalid Request - Missing Phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns 4xx for invalid input', () => {",
+                  "  pm.expect(pm.response.code).to.be.within(400, 499);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"No Phone\",\n  \"luggageCount\": 1,\n  \"detourToleranceMinutes\": 15,\n  \"pickupLocation\": {\"latitude\": 37.7749, \"longitude\": -122.4194},\n  \"dropoffLocation\": {\"latitude\": 37.7849, \"longitude\": -122.4294}\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/request", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","request"] }
+          },
+          "response": []
+        },
+        {
+          "name": "12. Not Found - Passenger Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Returns 404 for unknown passenger', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/v1/rides/status/passenger/00000000000", "host": ["{{baseUrl}}"], "path": ["api","v1","rides","status","passenger","00000000000"] }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
